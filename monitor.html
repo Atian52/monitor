@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitor Otomatis - Terupdate</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; background: #121212; color: white; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: auto; }
+        video { width: 100%; border: 2px solid #00ff00; border-radius: 10px; background: #000; box-shadow: 0 0 20px rgba(0, 255, 0, 0.2); }
+        .status-box { margin-bottom: 20px; padding: 10px; background: #1e1e1e; border-radius: 8px; }
+        #stat { font-weight: bold; transition: all 0.3s; }
+        .status-on { color: #00ff00; text-shadow: 0 0 5px #00ff00; }
+        .status-off { color: #ff4444; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Sistem Monitor Kamera</h2>
+        
+        <div class="status-box">
+            Status: <span id="stat" class="status-off">Offline (Menghubungkan...)</span>
+        </div>
+
+        <video id="remote-video" autoplay playsinline muted></video>
+        
+        <p style="font-size: 12px; color: #888; margin-top: 15px;">
+            Pastikan halaman Kamera sudah dibuka dan menggunakan ID yang sama.
+        </p>
+    </div>
+
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script>
+        const videoElement = document.getElementById('remote-video');
+        const statusElement = document.getElementById('stat');
+
+        // Gunakan ID unik. Jika error 'ID taken', ganti nama ID di bawah ini.
+        const MY_ID = 'monitor-admin-rahasia-123'; 
+        const peer = new Peer(MY_ID); 
+
+        // 1. Logika saat Server PeerJS siap
+        peer.on('open', (id) => {
+            statusElement.innerText = "Online (Menunggu Stream...)";
+            statusElement.className = "status-on";
+            console.log("Monitor aktif dengan ID: " + id);
+        });
+
+        // 2. Logika menerima panggilan (Stream dari Kamera)
+        peer.on('call', (call) => {
+            console.log("Menerima kiriman video...");
+            statusElement.innerText = "Streaming Aktif!";
+            
+            call.answer(); // Menjawab tanpa mengirim balik stream kita
+
+            call.on('stream', (remoteStream) => {
+                // Pasang stream ke elemen video
+                videoElement.srcObject = remoteStream;
+                
+                // Paksa putar video (beberapa browser butuh trigger manual)
+                videoElement.play().catch(e => console.error("Autoplay diblokir:", e));
+            });
+        });
+
+        // 3. Penanganan Error (Jika ID bentrok atau jaringan putus)
+        peer.on('error', (err) => {
+            console.error("PeerJS Error:", err.type);
+            if(err.type === 'unavailable-id') {
+                statusElement.innerText = "Error: ID sudah dipakai orang lain!";
+                alert("ID '" + MY_ID + "' sudah digunakan. Ganti ID di dalam kode!");
+            } else {
+                statusElement.innerText = "Error Koneksi: " + err.type;
+            }
+            statusElement.className = "status-off";
+        });
+    </script>
+</body>
+</html>
